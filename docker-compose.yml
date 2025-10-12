@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    container_name: inclusao-diversidade
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+    networks:
+      - app-network
+    volumes:
+      - app-data:/app/logs
+
+volumes:
+  app-data:
+
+networks:
+  app-network:
+    driver: bridge
