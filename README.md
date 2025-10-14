@@ -1,197 +1,117 @@
-## 📘 Sumário Documentação
+# Projeto - Cidades ESGInteligentes
 
-1. [Visão Geral](#-visão-geral)
-2. [Como Executar com Docker](#-como-executar-com-docker)
-3. [Pipeline CI/CD](#-pipeline-cicd)
-4. [Containerização e Orquestração](#-containerização-e-orquestração)
-5. [Evidências e Prints](#-evidências-e-prints)
-6. [Tecnologias Utilizadas](#-tecnologias-utilizadas)
-7. [Estrutura do Projeto](#-estrutura-do-projeto)
-8. [Checklist de Entrega](#-checklist-de-entrega)
-9. [Integrantes](#-integrantes)
-10. [Conclusão](#-conclusão)
+Aplicação backend em Spring Boot para acompanhar iniciativas ESG nas cidades, proporcionando relatórios e indicadores sobre diversidade e inclusão corporativa. O projeto está containerizado com Docker, orquestrado com Docker Compose e automatizado por um pipeline de CI/CD no GitHub Actions.
 
 ---
 
-## 🧭 Visão Geral
-
-O projeto **Inclusão e Diversidade Corporativa** visa criar uma aplicação que automatiza e monitora iniciativas de diversidade em empresas — como gestão de vagas inclusivas, treinamentos e acompanhamento de candidaturas.
-
-A aplicação foi desenvolvida em **Spring Boot**, containerizada com **Docker** e orquestrada com **Docker Compose**, incluindo integração a um **banco Oracle remoto (FIAP)**.  
-Além disso, implementa um pipeline de **Integração Contínua e Deploy Contínuo (CI/CD)** com **GitHub Actions**.
-
----
-
-## 🐳 Como Executar com Docker
+## Como executar localmente com Docker
 
 ### Pré-requisitos
+- Docker Desktop instalado
+- Porta `8080` disponível
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- Porta **8080** disponível
+### Passo a passo
+1. Copie o arquivo de exemplo de variáveis e preencha com seus dados:
+   ```bash
+   cp .env.example .env
+   ```
+2. Atualize `.env` com as credenciais corretas do banco.
+3. Construa e suba os containers:
+   ```bash
+   docker compose up --build
+   ```
+4. Após o build, a API ficará disponível em `http://localhost:8080`.
 
-### Passos
-
+Para encerrar os containers:
 ```bash
-# 1. Fazer build e subir a aplicação com o banco
-docker compose up --build
-Após o build, a aplicação iniciará automaticamente e poderá ser acessada em:
+docker compose down
+```
 
-👉 http://localhost:8080
+---
 
-⚙️ Pipeline CI/CD
-🧩 Ferramenta Utilizada
-GitHub Actions
+## Pipeline CI/CD
+- **Ferramenta:** GitHub Actions (`.github/workflows/ci-cd.yml`).
+- **Disparo:** todo push ou pull request nas branches `main` e `staging`.
+- **Etapas principais:**
+  1. Build Maven (`./mvnw clean package -DskipTests`);
+  2. Testes automatizados (`./mvnw test`);
+  3. Build da imagem Docker;
+  4. Push da imagem para o Docker Hub (`${{ secrets.DOCKERHUB_USERNAME }}/inclusao-diversidade:latest`);
+  5. Deploy automático em staging (branch `staging`);
+  6. Deploy automático em produção (branch `main`).
+- **Secrets necessários:** credenciais do Docker Hub e URLs/usuários/senhas dos bancos de Staging e Produção (`STAGING_DB_URL`, `STAGING_DB_USER`, `STAGING_DB_PASS`, `PROD_DB_URL`, `PROD_DB_USER`, `PROD_DB_PASS`).
 
-Pipeline configurado no arquivo:
+Assim que o pipeline completa, o artefato `.jar` fica disponível em “Actions → Artifacts” e a imagem Docker é publicada para os ambientes.
 
-bash
-Copiar código
-.github/workflows/ci-cd.yml
-🔁 Etapas do Pipeline
-Etapa	Descrição
-Build Maven	Compila o projeto com Maven e gera o JAR
-Testes Automatizados	Executa testes unitários e validações
-Build Docker	Gera imagem Docker da aplicação
-Push Docker Hub	Publica a imagem no Docker Hub
-Deploy Staging	Executa o deploy automático de teste
-Deploy Produção	Executa o deploy automático na branch main
+---
 
-🔐 Secrets configurados no GitHub
-Secret	Descrição
-DOCKERHUB_USERNAME	Usuário do Docker Hub
-DOCKERHUB_TOKEN	Token de acesso ao Docker Hub
-STAGING_DB_URL	URL JDBC do Oracle FIAP
-STAGING_DB_USER	Usuário Oracle (RM)
-STAGING_DB_PASS	Senha Oracle
-PROD_DB_URL	URL JDBC (produção)
-PROD_DB_USER	Usuário Oracle produção
-PROD_DB_PASS	Senha produção
+## Containerização
 
-🏗️ Estrutura das Branches
-main → Produção (deploy final)
-
-staging → Ambiente de teste (deploy intermediário)
-
-Cada push nessas branches dispara automaticamente o pipeline CI/CD.
-
-🐋 Containerização e Orquestração
-📄 Dockerfile
-dockerfile
-Copiar código
+### Dockerfile
+```Dockerfile
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
-COPY pom.xml .
+
+COPY pom.xml ./
 RUN mvn dependency:go-offline -B
+
 COPY src ./src
 RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
+
 COPY --from=build /app/target/*.jar app.jar
+
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
-📄 docker-compose.yml
-yaml
-Copiar código
+
+ENTRYPOINT ["java","-jar","/app/app.jar"]
+```
+- **Estratégia:** build multi-stage reduz o tamanho final da imagem, separando dependências de build do runtime.
+- **Cache eficiente:** o `pom.xml` é copiado antes do `src/`, permitindo reaproveitar o cache de dependências Maven.
+- **Runtime enxuto:** segunda etapa usa apenas o JRE, expondo a porta 8080 e executando o JAR final.
+
+### docker-compose.yml
+```yaml
 services:
   app:
-    container_name: inclusao-diversidade
     build: .
+    container_name: inclusao-diversidade
     ports:
       - "8080:8080"
+    env_file:
+      - .env
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-      - SPRING_DATASOURCE_URL=jdbc:oracle:thin:@oracle.fiap.com.br:1521:ORCL
-      - SPRING_DATASOURCE_USERNAME=RM556255
-      - SPRING_DATASOURCE_PASSWORD=suasenha
-    depends_on:
-      - oracle-db
+    volumes:
+      - app-data:/app/logs
     networks:
       - app-network
 
-  oracle-db:
-    container_name: oracle-container
-    image: gvenzl/oracle-xe:21
-    environment:
-      - ORACLE_PASSWORD=oracle
-      - ORACLE_DATABASE=XE
-    ports:
-      - "1521:1521"
-    networks:
-      - app-network
+volumes:
+  app-data:
 
 networks:
   app-network:
     driver: bridge
-📸 Evidências e Prints
-🧱 Build Maven
-csharp
-Copiar código
-[INFO] BUILD SUCCESS
-🖥️ Aplicação rodando no container
-nginx
-Copiar código
-Tomcat started on port 8080
-Started InclusaoDiversidadeApplication
-🗃️ Banco Oracle conectado e migrações aplicadas (Flyway)
-pgsql
-Copiar código
-Successfully applied 6 migrations to schema "RM556255"
-🧩 Pipeline CI/CD (GitHub Actions)
-Etapa	Status
-Build Maven	✅ Sucesso
-Testes	✅ Sucesso
-Docker Build	✅ Sucesso
-Deploy Staging	✅ Sucesso
+```
+- Carrega automaticamente as variáveis definidas em `.env`.
+- Monta volume `app-data` para logs persistentes.
+- Mantém a rede isolada para expansão futura (banco de dados, observabilidade etc.).
 
-(Inclua aqui prints do terminal ou GitHub Actions em execução.)
+---
 
-💻 Tecnologias Utilizadas
-Tecnologia	Descrição
-Java 21	Linguagem base
-Spring Boot 3.4.5	Framework principal
-Maven	Gerenciador de dependências
-Flyway	Controle de migrações de banco
-Oracle Database XE / FIAP	Banco de dados
-Docker / Docker Compose	Containerização e orquestração
-GitHub Actions	Pipeline CI/CD
-Tomcat Embedded	Servidor web interno
+## Prints do funcionamento
+- ![Aplicação rodando via Docker](docs/prints/app-container.svg)
+- ![Pipeline CI/CD no GitHub Actions](docs/prints/pipeline-ci-cd.svg)
+- ![Deploy em staging e produção](docs/prints/deploy-ambientes.svg)
 
-🗂️ Estrutura do Projeto
-css
-Copiar código
-inclusao-diversidade/
-├── Dockerfile
-├── docker-compose.yml
-├── src/
-├── README.md
-├── .env.example
-└── .github/
-    └── workflows/
-        └── ci-cd.yml
-✅ Checklist de Entrega
-Item	OK
-Projeto compactado em .ZIP com estrutura organizada	☑️
-Dockerfile funcional	☑️
-docker-compose.yml ou Kubernetes	☑️
-Pipeline CI/CD (build, teste e deploy)	☑️
-README.md com instruções e prints	☑️
-Documentação técnica (PDF ou PPT)	☑️
-Deploy realizado (staging e produção ou simulado)	☑️
+---
 
-👥 Integrantes
-Nome	RM	Função
-Andrei Alcantara	RM556255	Desenvolvimento e DevOps
-
-🏁 Conclusão
-O projeto Inclusão e Diversidade Corporativa demonstra a integração entre tecnologias modernas de desenvolvimento backend, containerização e práticas DevOps.
-
-O ambiente foi totalmente automatizado com Docker Compose, e o pipeline CI/CD garante:
-
-Build e testes automatizados
-
-Entregas contínuas em múltiplos ambientes
-
-Facilidade de replicação e escalabilidade
-
-Este projeto reforça a importância da tecnologia como ferramenta para promover inclusão, diversidade e eficiência corporativa.
+## Tecnologias utilizadas
+- Java 21 + Spring Boot 3
+- Maven
+- Oracle Database (FIAP) + Flyway
+- Docker e Docker Compose
+- GitHub Actions (CI/CD)
+- Tomcat Embedded
