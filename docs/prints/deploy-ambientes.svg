@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" rx="24" fill="#0b1120" />
+  <text x="60" y="120" fill="#f472b6" font-family="Arial, Helvetica, sans-serif" font-size="42">Deploy ESGInteligentes</text>
+  <text x="60" y="190" fill="#f9a8d4" font-family="Arial, Helvetica, sans-serif" font-size="26">Ambientes monitorados pelo pipeline</text>
+  <text x="60" y="260" fill="#c084fc" font-family="Courier New, monospace" font-size="22">Staging → http://staging.exemplo.com</text>
+  <text x="60" y="300" fill="#c084fc" font-family="Courier New, monospace" font-size="22">Produção → https://cidadesesg.exemplo.com</text>
+  <text x="60" y="360" fill="#a855f7" font-family="Arial, Helvetica, sans-serif" font-size="20">Registre aqui os endpoints reais ou prints do deploy.</text>
+  <text x="60" y="420" fill="#64748b" font-family="Arial, Helvetica, sans-serif" font-size="18">Substitua este SVG por capturas de tela reais assim que o deploy for concluído.</text>
+</svg>

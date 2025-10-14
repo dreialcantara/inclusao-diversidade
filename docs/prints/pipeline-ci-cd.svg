@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" rx="24" fill="#111827" />
+  <text x="60" y="120" fill="#fde68a" font-family="Arial, Helvetica, sans-serif" font-size="42">GitHub Actions - CI/CD</text>
+  <text x="60" y="190" fill="#fbbf24" font-family="Arial, Helvetica, sans-serif" font-size="26">Workflow: CI/CD - Inclusão Diversidade</text>
+  <text x="60" y="250" fill="#34d399" font-family="Courier New, monospace" font-size="22">✅ Build Maven</text>
+  <text x="60" y="290" fill="#34d399" font-family="Courier New, monospace" font-size="22">✅ Testes Automatizados</text>
+  <text x="60" y="330" fill="#34d399" font-family="Courier New, monospace" font-size="22">✅ Docker Build &amp; Push</text>
+  <text x="60" y="370" fill="#34d399" font-family="Courier New, monospace" font-size="22">✅ Deploy Staging / Produção</text>
+  <text x="60" y="430" fill="#9ca3af" font-family="Arial, Helvetica, sans-serif" font-size="20">Print ilustrativo: substitua pelos prints reais das execuções do pipeline.</text>
+</svg>
